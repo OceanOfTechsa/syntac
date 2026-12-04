@@ -1,6 +1,6 @@
 "use client";
 
-import { RefObject } from "react";
+import { RefObject, useEffect, useRef } from "react";
 import { gsap } from "@/lib/gsap";
 import { useGsap } from "@/lib/gsap/hooks/use-gsap";
 
@@ -9,6 +9,7 @@ interface UseStackedCardsOptions {
     hold?: number;
     offsetY?: number;
     scaleStep?: number;
+    paused?: boolean;
 }
 
 export function useStackedCards(
@@ -20,7 +21,18 @@ export function useStackedCards(
         hold = 3.2,
         offsetY = 14,
         scaleStep = 0.045,
+        paused = false,
     } = options;
+
+    const pausedRef = useRef(paused);
+    const hoveredRef = useRef(false);
+    const applyRef = useRef<(() => void) | null>(null);
+
+    // React to the prop without rebuilding the timelines
+    useEffect(() => {
+        pausedRef.current = paused;
+        applyRef.current?.();
+    }, [paused]);
 
     useGsap(
         containerRef,
@@ -33,6 +45,8 @@ export function useStackedCards(
 
             const VISIBLE = 3;
             const total = cards.length;
+
+            let activeTl: gsap.core.Timeline | null = null;
 
             const positionProps = (position: number) => {
                 const scales = [1, 0.94, 0.88];
@@ -54,6 +68,16 @@ export function useStackedCards(
                 });
             });
 
+            const master = gsap.timeline({ repeat: -1 });
+
+            // Pause BOTH the master and any in-flight transition
+            const apply = () => {
+                const shouldPause = hoveredRef.current || pausedRef.current;
+                master.paused(shouldPause);
+                activeTl?.paused(shouldPause);
+            };
+            applyRef.current = apply;
+
             const cycle = () => {
                 const front = cards[0];
                 const middle = cards[1];
@@ -66,6 +90,8 @@ export function useStackedCards(
                         force3D: true,
                     },
                     onComplete: () => {
+                        activeTl = null;
+
                         cards.push(cards.shift()!);
                         container.appendChild(front);
 
@@ -79,6 +105,7 @@ export function useStackedCards(
                         });
                     },
                 });
+                activeTl = tl;
 
                 tl.to(
                     front,
@@ -127,19 +154,28 @@ export function useStackedCards(
                 }
             };
 
-            const master = gsap.timeline({ repeat: -1 });
             master.call(cycle).to({}, { duration: hold + duration });
 
-            // Pause / resume on hover
-            const pause = () => master.pause();
-            const resume = () => master.resume();
+            const onEnter = () => {
+                hoveredRef.current = true;
+                apply();
+            };
+            const onLeave = () => {
+                hoveredRef.current = false;
+                apply();
+            };
 
-            container.addEventListener("mouseenter", pause);
-            container.addEventListener("mouseleave", resume);
+            container.addEventListener("mouseenter", onEnter);
+            container.addEventListener("mouseleave", onLeave);
+
+            // Respect the initial state (e.g. paused on mount)
+            apply();
 
             return () => {
-                container.removeEventListener("mouseenter", pause);
-                container.removeEventListener("mouseleave", resume);
+                container.removeEventListener("mouseenter", onEnter);
+                container.removeEventListener("mouseleave", onLeave);
+                applyRef.current = null;
+                activeTl?.kill();
                 master.kill();
             };
         },

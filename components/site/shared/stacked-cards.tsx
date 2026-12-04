@@ -2,7 +2,7 @@
 
 import { useRef, ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { useStackedCards } from "@/lib/gsap/hooks/use-stacked-cards";
+import {useStackedCards} from "@/lib/gsap/hooks/use-stacked-cards";
 
 interface StackedCardsProps {
     children: ReactNode;
@@ -10,6 +10,7 @@ interface StackedCardsProps {
     hold?: number;
     offsetY?: number;
     scaleStep?: number;
+    paused?: boolean;
     className?: string;
 }
 
@@ -19,6 +20,7 @@ export function StackedCards({
                                  hold = 2.8,
                                  offsetY = 10,
                                  scaleStep = 0.035,
+                                 paused = false,
                                  className,
                              }: StackedCardsProps) {
     const containerRef = useRef<HTMLDivElement>(null);
@@ -28,13 +30,11 @@ export function StackedCards({
         hold,
         offsetY,
         scaleStep,
+        paused,
     });
 
     return (
-        <div
-            ref={containerRef}
-            className={cn("relative", className)}
-        >
+        <div ref={containerRef} className={cn("relative", className)}>
             {children}
         </div>
     );

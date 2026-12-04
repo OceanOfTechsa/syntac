@@ -23,7 +23,7 @@ const Members = () => {
                             className="group relative mx-auto w-full max-w-[475px] overflow-hidden rounded-sm bg-transparent sm:max-w-none"
                           >
                             {/* Image Card */}
-                            <div className="relative h-[340px] w-full overflow-hidden rounded-sm sm:h-[405px] sm:w-[275px]">
+                            <div className="relative h-[340px] w-full overflow-hidden rounded-sm sm:h-[405px] ">
                               {member.img !== "" ? (
                                 <TeamMemberImage
                                   src={member.img}

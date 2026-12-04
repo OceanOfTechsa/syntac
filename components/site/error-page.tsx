@@ -33,6 +33,7 @@ const ErrorPage = ({
     const container = useRef<HTMLDivElement>(null);
     const textRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
+
     const currentIndex = useRef(0);
     const mouse = useRef({ x: -9999, y: -9999 });
 

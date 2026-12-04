@@ -3,7 +3,7 @@
   "version": "1.0.1",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 44300 --turbopack ",
+    "dev": "next dev -p 44301 --turbopack ",
     "build": "next build --turbopack",
     "postbuild": "node scripts/build-search-index.mjs",
     "start": "next start",

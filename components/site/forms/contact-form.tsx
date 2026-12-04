@@ -433,7 +433,7 @@ const ContactForm = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-
+  console.log(JSON.stringify(data));
       if (!response.ok) throw new Error("Unable to send contact form.");
 
       removeSavedProgress();

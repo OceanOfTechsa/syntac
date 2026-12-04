@@ -1,22 +1,24 @@
 "use client";
 
-import { useRef, useEffect, useId } from "react";
+import { useRef, useEffect, useId, useState } from "react";
+
 import { cn } from "@/lib/utils";
 import { gsap } from "@/lib/gsap";
 
 interface ConnectedShowcaseProps {
-    leftImageLight: string;
-    leftImageDark?: string;
-    rightImage: string;
-    leftAlt?: string;
-    rightAlt?: string;
-    leftAspect?: string; // tailwind aspect-* class, e.g. "aspect-9/11"
-    rightAspect?: string; // e.g. "aspect-229/220"
+    figmaImageLight: string;
+    figmaImageDark?: string;
+    codeImage: string;
+    figmaAlt?: string;
+    codeAlt?: string;
+    figmaAspect?: string; // tailwind aspect-* class, e.g. "aspect-9/11"
+    codeAspect?: string; // e.g. "aspect-229/220"
     gap?: string; // tailwind gap-* class, e.g. "gap-25"
+    glowWidth?: number; // % of the connector the glow covers. Smaller = shorter glow
+    duration?: number; // seconds for one full pass. Higher = slower
     className?: string;
 }
 
-// Default badge icons, matching the reference markup exactly.
 function BrandIcon() {
     return (
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 149 112" width="24" height="24">
@@ -53,37 +55,35 @@ function CodeIcon() {
     );
 }
 
-// Ring canvas size + radius are bigger than before so the thicker stroke
-// (2.5px) has room to breathe without clipping against the badge's edge.
-const RING_SIZE = 48;
-const RING_RADIUS = 20;
-const RING_CENTER = RING_SIZE / 2;
-
 const ConnectedShowcase = ({
-                                      leftImageLight,
-                                      leftImageDark,
-                                      rightImage,
-                                      leftAlt = "Figma Image",
-                                      rightAlt = "Code Image",
-                                      leftAspect = "aspect-9/11",
-                                      rightAspect = "aspect-229/220",
-                                      gap = "gap-25",
-                                      className,
-                                  }: ConnectedShowcaseProps) => {
-    const gradientId = useId();
+                               figmaImageLight,
+                               figmaImageDark,
+                               codeImage,
+                               figmaAlt = "Figma Image",
+                               codeAlt = "Code Image",
+                               figmaAspect = "aspect-9/11",
+                               codeAspect = "aspect-229/220",
+                               gap = "gap-25",
+                               glowWidth = 10,
+                               duration = 7,
+                               className,
+                           }: ConnectedShowcaseProps) => {
+    const uid = useId();
+    const baseGradientId = `${uid}-base`;
+    const beamGradientId = `${uid}-beam`;
 
     const containerRef = useRef<HTMLDivElement>(null);
     const leftBadgeRef = useRef<HTMLSpanElement>(null);
     const rightBadgeRef = useRef<HTMLSpanElement>(null);
-    const leftRingRef = useRef<SVGCircleElement>(null);
-    const rightRingRef = useRef<SVGCircleElement>(null);
     const connectorSvgRef = useRef<SVGSVGElement>(null);
     const basePathRef = useRef<SVGPathElement>(null);
     const beamPathRef = useRef<SVGPathElement>(null);
-    const gradientRef = useRef<SVGLinearGradientElement>(null);
+    const beamGradientRef = useRef<SVGLinearGradientElement>(null);
+
+    // Horizontal span of the connector (badge centre to badge centre), in px.
+    const [span, setSpan] = useState<{ x1: number; x2: number } | null>(null);
 
     // Measure the two badges and draw the connector path between them.
-    // Runs once on mount and again whenever the layout resizes.
     useEffect(() => {
         const container = containerRef.current;
         const leftBadge = leftBadgeRef.current;
@@ -111,6 +111,10 @@ const ConnectedShowcase = ({
             const d = `M ${x1},${y1} Q ${midX},${y1} ${x2},${y2}`;
             basePath.setAttribute("d", d);
             beamPath.setAttribute("d", d);
+
+            const rx1 = Math.round(x1);
+            const rx2 = Math.round(x2);
+            setSpan((prev) => (prev && prev.x1 === rx1 && prev.x2 === rx2 ? prev : { x1: rx1, x2: rx2 }));
         };
 
         layout();
@@ -119,123 +123,112 @@ const ConnectedShowcase = ({
         return () => ro.disconnect();
     }, []);
 
-    // Animation: left ring's border draws on, slowly and smoothly -> a light
-    // travels across the connector, easing gently the whole way -> right
-    // ring's border draws on the same way -> hold -> fade out -> loop.
+    // Slide the glow's gradient window along the connector, in px.
+    // Starts fully before the left badge, ends fully past the right badge.
     useEffect(() => {
-        const leftRing = leftRingRef.current;
-        const rightRing = rightRingRef.current;
-        const gradient = gradientRef.current;
-        const beamPath = beamPathRef.current;
-        if (!leftRing || !rightRing || !gradient || !beamPath) return;
+        const gradient = beamGradientRef.current;
+        if (!gradient || !span) return;
 
-        // pathLength=1 normalizes each ring's circumference to 1, so a plain
-        // 0 -> 1 tween of strokeDashoffset draws the border regardless of radius.
-        gsap.set([leftRing, rightRing], { strokeDasharray: 1, strokeDashoffset: 1 });
-        gsap.set(gradient, { attr: { x1: "0%", x2: "10%" } });
-        gsap.set(beamPath, { opacity: 1 });
+        const width = span.x2 - span.x1;
+        if (width <= 0) return;
+        const glowPx = width * (glowWidth / 100);
 
-        const tl = gsap.timeline({ repeat: -1, repeatDelay: 2.2 });
-
-        // Left ring: starts invisible, grows around at a constant, steady
-        // pace — linear easing, so there's no slow-start/rush-through-the-
-        // middle/slow-finish feel that an inOut curve would give here.
-        tl.to(leftRing, { strokeDashoffset: 0, duration: 3.2, ease: "none" });
-        // Travel across the connector: long, smooth, gentle ease the whole way.
-        tl.fromTo(
+        const tween = gsap.fromTo(
             gradient,
-            { attr: { x1: "0%", x2: "10%" } },
-            { attr: { x1: "100%", x2: "110%" }, duration: 6, ease: "sine.inOut" }
+            { attr: { x1: span.x1 - glowPx, x2: span.x1 } },
+            {
+                attr: { x1: span.x2, x2: span.x2 + glowPx },
+                duration,
+                ease: "none",
+                repeat: -1,
+            }
         );
-        // Right ring: identical steady, linear draw as the left one.
-        tl.to(rightRing, { strokeDashoffset: 0, duration: 3.2, ease: "none" }, "-=1.6");
-        // Hold before the loop resets, so it never feels rushed back to start.
-        tl.to({}, { duration: 1.8 });
-        tl.to([leftRing, rightRing, beamPath], { opacity: 0, duration: 1.2, ease: "sine.inOut" });
-        tl.set([leftRing, rightRing, beamPath], { opacity: 1, strokeDashoffset: 1 });
-        tl.set(gradient, { attr: { x1: "0%", x2: "10%" } });
 
         return () => {
-            tl.kill();
+            tween.kill();
         };
-    }, []);
+    }, [span, glowWidth, duration]);
 
     return (
         <div ref={containerRef} className={cn("relative flex justify-between", gap, className)}>
-            {/* LEFT: figma card */}
+            {/* LEFT: code card */}
             <div className="relative rounded-r-md border-y border-r">
-                <img
-                    src={leftImageLight}
-                    alt={leftAlt}
-                    loading="lazy"
-                    className={cn("w-full rounded-r-md", leftAspect, leftImageDark && "dark:hidden")}
-                />
-                {leftImageDark && (
-                    <img
-                        src={leftImageDark}
-                        alt={leftAlt}
-                        loading="lazy"
-                        className={cn("hidden w-full rounded-r-md dark:inline-block", leftAspect)}
-                    />
-                )}
+                <img src={codeImage} alt={codeAlt} loading="lazy" className={cn("w-full rounded-r-md", codeAspect)} />
                 <span
                     ref={leftBadgeRef}
                     className="text-card-foreground bg-card absolute top-1/2 right-0 flex size-11 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border"
                 >
-                  <BrandIcon />
-                  <svg
-                      height={RING_SIZE}
-                      width={RING_SIZE}
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="absolute -rotate-90"
-                      style={{ top: -(RING_SIZE - 44) / 2, left: -(RING_SIZE - 44) / 2 }}
-                  >
-                    <circle ref={leftRingRef} r={RING_RADIUS} cx={RING_CENTER} cy={RING_CENTER} stroke="var(--primary)" strokeWidth="2.5" fill="none" pathLength={1} />
-                  </svg>
+                    <CodeIcon />
                 </span>
             </div>
 
-            {/* RIGHT: code card */}
+            {/* RIGHT: figma card */}
             <div className="relative rounded-l-md border-y border-s">
-                <img src={rightImage} alt={rightAlt} loading="lazy" className={cn("w-full rounded-l-md", rightAspect)} />
+                <img
+                    src={figmaImageLight}
+                    alt={figmaAlt}
+                    loading="lazy"
+                    className={cn("w-full rounded-l-md", figmaAspect, figmaImageDark && "dark:hidden")}
+                />
+                {figmaImageDark && (
+                    <img
+                        src={figmaImageDark}
+                        alt={figmaAlt}
+                        loading="lazy"
+                        className={cn("hidden w-full rounded-l-md dark:inline-block", figmaAspect)}
+                    />
+                )}
                 <span
                     ref={rightBadgeRef}
                     className="text-card-foreground bg-card absolute top-1/2 left-0 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border"
                 >
-                  <CodeIcon />
-                  <svg
-                      height={RING_SIZE}
-                      width={RING_SIZE}
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="absolute -rotate-90"
-                      style={{ top: -(RING_SIZE - 44) / 2, left: -(RING_SIZE - 44) / 2 }}
-                  >
-                    <circle ref={rightRingRef} r={RING_RADIUS} cx={RING_CENTER} cy={RING_CENTER} stroke="var(--primary)" strokeWidth="2.5" fill="none" pathLength={1} />
-                  </svg>
+                    <BrandIcon />
                 </span>
             </div>
 
-            {/* CONNECTOR: static faint curve + traveling gradient beam, both thicker now */}
+            {/* CONNECTOR: faded base line + travelling glow */}
             <svg
                 ref={connectorSvgRef}
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
                 className="pointer-events-none absolute top-0 left-0 -z-1 transform-gpu text-primary"
             >
-                <path ref={basePathRef} stroke="currentColor" strokeWidth="2" strokeOpacity="0.2" strokeLinecap="round" />
-                <path ref={beamPathRef} stroke={`url(#${gradientId})`} strokeWidth="2" strokeOpacity="1" strokeLinecap="round" />
                 <defs>
-                    <linearGradient ref={gradientRef} className="transform-gpu" id={gradientId} gradientUnits="userSpaceOnUse" x1="0%" x2="10%" y1="0%" y2="0%">
-                        <stop stopColor="var(--destructive)" stopOpacity="0" />
-                        <stop stopColor="var(--destructive)" />
-                        <stop offset="32.5%" stopColor="currentColor" />
+                    {/* Base line: transparent -> primary/20 -> transparent (like the timeline line) */}
+                    <linearGradient
+                        id={baseGradientId}
+                        gradientUnits="userSpaceOnUse"
+                        x1={span?.x1 ?? 0}
+                        x2={span?.x2 ?? 1}
+                        y1="0"
+                        y2="0"
+                    >
+                        <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
+                        <stop offset="50%" stopColor="currentColor" stopOpacity="0.2" />
                         <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
                     </linearGradient>
+
+                    {/* Glow: transparent -> black/white -> orange, with a hard leading edge.
+                        x1/x2 are driven by GSAP in px. */}
+                    <linearGradient ref={beamGradientRef} id={beamGradientId} gradientUnits="userSpaceOnUse" y1="0" y2="0">
+                        <stop offset="0%" stopColor="currentColor" stopOpacity="0" className="text-black dark:text-white" />
+                        <stop offset="50%" stopColor="currentColor" className="text-black dark:text-white" />
+                        <stop offset="99%" stopColor="currentColor" className="text-orange-500 dark:text-orange-400" />
+                        <stop offset="100%" stopColor="currentColor" stopOpacity="0" className="text-orange-500 dark:text-orange-400" />
+                    </linearGradient>
                 </defs>
+
+                <path ref={basePathRef} stroke={`url(#${baseGradientId})`} strokeWidth="2" strokeLinecap="round" />
+                <path
+                    ref={beamPathRef}
+                    stroke={`url(#${beamGradientId})`}
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    style={{ visibility: span ? "visible" : "hidden" }} // no flash before first measurement
+                />
             </svg>
         </div>
     );
-}
-
+};
 
 export default ConnectedShowcase;

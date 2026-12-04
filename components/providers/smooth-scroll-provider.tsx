@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Lenis from "lenis";
+import "lenis/dist/lenis.css";
 
 export default function SmoothScroll() {
     useEffect(() => {
@@ -17,10 +18,14 @@ export default function SmoothScroll() {
             lenis.raf(time);
             animationFrame = requestAnimationFrame(raf);
         };
-
         animationFrame = requestAnimationFrame(raf);
 
+        // Re-measure whenever the page height changes
+        const resizeObserver = new ResizeObserver(() => lenis.resize());
+        resizeObserver.observe(document.body);
+
         return () => {
+            resizeObserver.disconnect();
             cancelAnimationFrame(animationFrame);
             lenis.destroy();
         };

@@ -3,10 +3,9 @@ import Cta from "@/components/site/sections/services/shared/cta";
 import CasesSection from "@/components/site/sections/cases/cases";
 import TestimonialsSection from "@/components/site/sections/home/testimonials";
 import HeroSection from "@/components/site/sections/services/shared/hero-section";
-import Approach from "@/components/site/sections/services/web-development/approach";
 import WhySyntac from "@/components/site/sections/services/web-development/why-syntac";
-import WebDevelopmentServices from "@/components/site/sections/services/web-development/what-we-build";
 import Technologies from "@/components/site/sections/services/web-development/technologies";
+import WebDevelopmentServices from "@/components/site/sections/services/web-development/what-we-build";
 
 const WebDevelopmentBase = () => {
     return (
@@ -30,7 +29,6 @@ const WebDevelopmentBase = () => {
                 />
                 <WhySyntac data-divider />
                 <WebDevelopmentServices data-divider />
-                {/*<Approach data-divider />*/}
                 <Technologies data-divider />
                 <CasesSection data-divider />
                 <TestimonialsSection data-divider/>

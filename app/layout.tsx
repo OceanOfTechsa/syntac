@@ -22,11 +22,9 @@ export const metadata: Metadata = SiteMetadata;
 const RootLayout: ({ children, }: LayoutProps<"/">) => JSX.Element =  ({children, }: LayoutProps<"/">): JSX.Element => {
   return (
       <html
-          data-scroll-behavior="smooth"
           lang="en"
           suppressHydrationWarning
           className={cn(
-              "h-full",
               "antialiased",
               fonts.geistSans.variable,
               fonts.kalam.variable,
@@ -36,7 +34,8 @@ const RootLayout: ({ children, }: LayoutProps<"/">) => JSX.Element =  ({children
               fonts.geist.variable
           )}
       >
-          <body className="style-vega flex min-h-full w-full flex-auto flex-col">
+
+      <body className="style-vega flex min-h-dvh w-full flex-auto flex-col">
               <ThemeProvider
                   attribute="class"
                   defaultTheme="system"

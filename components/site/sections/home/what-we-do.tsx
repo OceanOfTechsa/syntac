@@ -51,6 +51,7 @@ const WhatWeDo = () => {
                         </div>
 
                         <StackedCards
+                            paused={selected !== null}
                             hold={2.8}
                             offsetY={-20}
                             className="relative mx-auto mt-48 flex h-68 w-full max-w-lg items-end sm:px-16 lg:px-8"
@@ -135,14 +136,17 @@ const WhatWeDo = () => {
                         </div>
 
                         <ConnectedShowcase
-                            leftImageLight="https://cdn.shadcnstudio.com/ss-assets/landing-page/pro/ai-tools-left-image-light.png?height=220&format=auto"
-                            leftImageDark="https://cdn.shadcnstudio.com/ss-assets/landing-page/pro/ai-tools-left-image-dark.png?height=220&format=auto"
-                            rightImage="https://cdn.shadcnstudio.com/ss-assets/landing-page/pro/ai-tools-right-image.png?height=220&format=auto"
+                            figmaImageLight="https://cdn.shadcnstudio.com/ss-assets/landing-page/pro/ai-tools-left-image-light.png?height=220&format=auto"
+                            figmaImageDark="https://cdn.shadcnstudio.com/ss-assets/landing-page/pro/ai-tools-left-image-dark.png?height=220&format=auto"
+                            codeImage="https://cdn.shadcnstudio.com/ss-assets/landing-page/pro/ai-tools-right-image.png?height=220&format=auto"
+                            glowWidth={20}
+                            duration={3}
                         />
+
                     </div>
 
-                    <div className="flex flex-col justify-between gap-6 px-4 pt-8 pb-6 sm:px-6 lg:px-8">
-                        <div className={'space-y-3.5'}>
+                    <div className="flex flex-col justify-center gap-6 px-4 pt-8 pb-6 sm:px-6 lg:px-8">
+                        <div className={'space-y-3.5 mb-20'}>
                             <h3 className="text-xl font-semibold">Clear Timelines</h3>
                             <p className="text-muted-foreground text-pretty">
                                 We break projects into clear milestones and keep you informed throughout the development
@@ -202,6 +206,7 @@ const WhatWeDo = () => {
             {/* Dialog for process step details */}
             <Dialog
                 open={!!selected}
+                data-lenis-prevent
                 onOpenChange={(open: boolean): false | void => !open && setSelected(null)}
             >
                 <DialogContent className="sm:max-w-md">
