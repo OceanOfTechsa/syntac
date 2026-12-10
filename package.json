@@ -51,7 +51,7 @@
     "eslint": "10.16.0",
     "eslint-config-next": "16.4.6",
     "pagefind": "^1.6.0",
-    "semantic-release": "^25.0.9",
+    "semantic-release": "^26.0.2",
     "tailwindcss": "^4",
     "typescript": "^7"
   },
