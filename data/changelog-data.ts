@@ -117,7 +117,7 @@ export const accordionDataV1_8_0 = [
     {
         type: "whats-new",
         items: [
-            "Malibongwe Sibisi joined as a Designer",
+            // "Malibongwe Sibisi joined as a Designer",
             "Ntokozo Juqu joined as a Designer",
             "Sthembiso Ncwane joined as a Software Developer",
             "Asiphe Khuboni joined in Technical Support",

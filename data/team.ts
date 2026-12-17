@@ -21,13 +21,13 @@ export const teamMembers: TeamMember[] = [
     img: "https://ik.imagekit.io/syntac/Syntac%20team/sanele.jpeg",
     fallbackImg: "/assets/site/team/sanele.jpeg",
   },
-  {
-    name: "Malibongwe",
-    surname: "Sibisi",
-    role: "Designer",
-    img: "https://ik.imagekit.io/syntac/Syntac%20team/malibongwe.webp",
-    fallbackImg: "/assets/site/team/malibongwe.webp",
-  },
+  // {
+  //   name: "Malibongwe",
+  //   surname: "Sibisi",
+  //   role: "Designer",
+  //   img: "https://ik.imagekit.io/syntac/Syntac%20team/malibongwe.webp",
+  //   fallbackImg: "/assets/site/team/malibongwe.webp",
+  // },
   {
     name: "Asiphe",
     surname: "Khuboni",

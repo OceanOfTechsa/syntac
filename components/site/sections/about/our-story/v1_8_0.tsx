@@ -5,12 +5,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 function V1_8_0() {
     const teamMembers = [
-        {
-            name: "Malibongwe Sibisi",
-            role: "Designer",
-            initials: "MS",
-            image: "https://ik.imagekit.io/syntac/Syntac%20team/tr:w-300,h-300,fo-face:r-max/malibongwe.webp",
-        },
+        // {
+        //     name: "Malibongwe Sibisi",
+        //     role: "Designer",
+        //     initials: "MS",
+        //     image: "https://ik.imagekit.io/syntac/Syntac%20team/tr:w-300,h-300,fo-face:r-max/malibongwe.webp",
+        // },
         {
             name: "Ntokozo Juqu",
             role: "Designer",
